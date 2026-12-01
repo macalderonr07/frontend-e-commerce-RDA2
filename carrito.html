@@ -259,11 +259,31 @@
                                     required
                                     aria-describedby="indicacionNombreCheckout errorNombreCheckout">
                                 <span class="mt-1.5 block text-sm" id="indicacionNombreCheckout"
-                                    >Por ejemplo: María Pérez o Calzado 2000 Cía. Ltda.</span
+                                    >Por ejemplo: María o Calzado 2000 Cía. Ltda.</span
                                 >
                                 <span
                                     class="mt-1.5 block text-sm font-semibold text-error empty:hidden dark:text-error-dark"
                                     id="errorNombreCheckout"
+                                ></span>
+                            </div>
+
+                            <div class="campo mb-5">
+                                <label class="mb-1.5 block font-bold" for="apellidosCheckout">
+                                    Apellidos <span class="text-sm font-normal">(opcional si cotiza una empresa)</span>
+                                </label>
+                                <input
+                                    class="min-h-11 w-full rounded-lg border-2 border-elite-borderstrong bg-white px-3 py-2 text-elite-text focus-visible:border-elite-dark dark:border-elitenight-border dark:bg-elitenight-bg dark:text-elitenight-text dark:focus-visible:border-elitenight-dark"
+                                    type="text"
+                                    id="apellidosCheckout"
+                                    name="apellidos"
+                                    autocomplete="family-name"
+                                    aria-describedby="indicacionApellidosCheckout errorApellidosCheckout">
+                                <span class="mt-1.5 block text-sm" id="indicacionApellidosCheckout"
+                                    >Nos ayuda a identificarte cuando te contactemos.</span
+                                >
+                                <span
+                                    class="mt-1.5 block text-sm font-semibold text-error empty:hidden dark:text-error-dark"
+                                    id="errorApellidosCheckout"
                                 ></span>
                             </div>
 
@@ -333,7 +353,7 @@
                                         >Recordar mis datos en este dispositivo</label
                                     >
                                     <span class="block text-sm" id="indicacionRecordarCheckout"
-                                        >Guarda solo tu correo y teléfono en este navegador, para no volver a escribirlos.</span
+                                        >Guarda solo tus apellidos, tu correo y tu teléfono en este navegador, para no volver a escribirlos.</span
                                     >
                                     <!-- Mientras no exista la configuración de la cuenta de usuario
                                          (donde vivirán los datos del cliente, ya en la base), este es
