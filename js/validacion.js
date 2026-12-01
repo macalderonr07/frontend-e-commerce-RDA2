@@ -7,6 +7,10 @@
     // nombres comerciales ("Calzado 2000", "Cueros Cía. Ltda.", "Pérez & Hijos"):
     // letras, números, espacios y . , & ' - /, con al menos una letra o número.
     nombre: /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N}\s.,&'\/-]{2,80}$/u,
+    // Apellidos (opcional): es una persona, no un nombre comercial, asi que no
+    // se aceptan digitos ni & /. Viaja a la cotizacion para que el personal vea
+    // "Shande Rodriguez" y no solo "Shande".
+    apellidos: /^(?=.*\p{L})[\p{L}\p{M}\s.'-]{2,80}$/u,
     correo: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
     // Se valida sobre el número ya normalizado (ver normalizarTelefono).
     telefono: /^[0-9]{7,10}$/,
@@ -15,6 +19,7 @@
 
   const mensajesError = {
     nombre: "Escribe tu nombre o el de tu empresa (2 a 80 caracteres). Puedes usar letras, números y . , & ' - /",
+    apellidos: "Escribe tus apellidos (2 a 80 letras). Si cotiza una empresa, puedes dejarlo vacío.",
     correo: "Escribe un correo válido, por ejemplo nombre@empresa.com.",
     telefono: "El teléfono debe tener entre 7 y 10 dígitos, por ejemplo 098 785 5906 o +593 98 785 5906.",
     mensaje: "Cuéntanos brevemente qué producto o línea te interesa.",

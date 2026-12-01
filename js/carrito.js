@@ -27,6 +27,7 @@
   const ultimaActualizacionEl = document.getElementById("ultimaActualizacion");
   const estadoCheckout = document.getElementById("estadoCheckout");
   const campoNombreCheckout = document.getElementById("nombreCheckout");
+  const campoApellidosCheckout = document.getElementById("apellidosCheckout");
   const campoCorreoCheckout = document.getElementById("correoCheckout");
   const campoTelefonoCheckout = document.getElementById("telefonoCheckout");
   const casillaRecordar = document.getElementById("recordarDatosCheckout");
@@ -378,7 +379,19 @@
     });
   }
 
+  // Opcional: quien cotiza puede ser una empresa, que no tiene apellidos.
+  function validarApellidosCheckout() {
+    return validarCampoCE({
+      input: campoApellidosCheckout,
+      errorEl: document.getElementById("errorApellidosCheckout"),
+      patron: patrones.apellidos,
+      mensajeError: mensajesError.apellidos,
+      opcional: true,
+    });
+  }
+
   campoNombreCheckout.addEventListener("blur", validarNombreCheckout);
+  campoApellidosCheckout.addEventListener("blur", validarApellidosCheckout);
   campoCorreoCheckout.addEventListener("blur", validarCorreoCheckout);
   campoTelefonoCheckout.addEventListener("blur", validarTelefonoCheckout);
 
@@ -413,6 +426,7 @@
   // del pedido es la base, no el mensaje.
   function confirmarPedidoEnBase(medio, carrito) {
     const nombre = campoNombreCheckout.value.trim();
+    const apellidos = campoApellidosCheckout.value.trim();
     const correo = campoCorreoCheckout.value.trim();
     const telefono = normalizarTelefono(campoTelefonoCheckout.value.trim());
     const itemsEnviados = carrito.items.map((item) => ({
@@ -426,20 +440,26 @@
       subtotal: item.subtotal,
     }));
 
+    // El nombre sigue siendo solo el del campo "nombre": si aqui se guardara
+    // "nombre apellidos", al volver se precargaria el apellido dentro del
+    // campo de nombre. Los apellidos se recuerdan con el resto (si dio permiso).
     AlmacenCE.sesionCliente.guardarNombre(nombre).catch(() => {});
     if (casillaRecordar.checked) {
-      AlmacenCE.registro.guardar({ correo, telefono }).catch(() => {});
+      AlmacenCE.registro.guardar({ correo, telefono, apellidos }).catch(() => {});
     }
 
     const nota = campoMensajeCheckout.value.trim().slice(0, 200);
     CarritoCE.confirmarPedido(
-      { nombres: nombre, correo, telefono: telefono || null },
+      // apellidos va aparte (no pegado al nombre): la base los guarda en
+      // cli_apellidos y la administracion arma "nombres apellidos" en la
+      // cotizacion, el pedido y la factura
+      { nombres: nombre, apellidos: apellidos || null, correo, telefono: telefono || null },
       `Contacto preferido: ${medio === "whatsapp" ? "WhatsApp" : "correo"}${nota ? `. Mensaje: ${nota}` : ""}`
     )
       .then(({ pedido, tokenPedido }) => {
         // La tienda registra una COTIZACION (venta por confirmar): el personal la
         // revisa y la confirma; vence a los 14 dias si no se confirma.
-        const mensaje = construirMensajePedido(nombre, carrito, pedido.numeroCotizacion);
+        const mensaje = construirMensajePedido([nombre, apellidos].filter(Boolean).join(" "), carrito, pedido.numeroCotizacion);
         const vence = pedido.vence ? new Date(pedido.vence).toLocaleDateString("es-EC", { day: "numeric", month: "long" }) : null;
         if (medio === "whatsapp") {
           const numero = empresa.telefono.replace(/\D/g, "");
@@ -484,6 +504,7 @@
   function enviarPedido(medio) {
     const campos = [
       [campoNombreCheckout, validarNombreCheckout()],
+      [campoApellidosCheckout, validarApellidosCheckout()],
       [campoCorreoCheckout, validarCorreoCheckout()],
       [campoTelefonoCheckout, validarTelefonoCheckout()],
     ];
@@ -519,7 +540,8 @@
       }
 
       const total = carrito.total;
-      const nombre = campoNombreCheckout.value.trim();
+      // sin API no hay cliente en la base: nombre y apellidos van juntos al mensaje
+      const nombre = [campoNombreCheckout.value.trim(), campoApellidosCheckout.value.trim()].filter(Boolean).join(" ");
       const correo = campoCorreoCheckout.value.trim();
       const telefono = normalizarTelefono(campoTelefonoCheckout.value.trim());
       const mensaje = construirMensajePedido(nombre, carrito);
@@ -617,8 +639,9 @@
         casillaRecordar.checked = false;
         campoCorreoCheckout.value = "";
         campoTelefonoCheckout.value = "";
+        campoApellidosCheckout.value = "";
         botonOlvidarDatos.hidden = true;
-        mostrarAvisoAlmacenamiento("Listo: este navegador ya no recuerda tu correo ni tu teléfono.");
+        mostrarAvisoAlmacenamiento("Listo: este navegador ya no recuerda tus apellidos, tu correo ni tu teléfono.");
       })
       .catch(() => mostrarAvisoAlmacenamiento("No se pudieron borrar tus datos de este navegador."));
   });
@@ -640,6 +663,7 @@
       if (datosRegistro) {
         if (!campoCorreoCheckout.value) campoCorreoCheckout.value = datosRegistro.correo || "";
         if (!campoTelefonoCheckout.value) campoTelefonoCheckout.value = datosRegistro.telefono || "";
+        if (!campoApellidosCheckout.value) campoApellidosCheckout.value = datosRegistro.apellidos || "";
         // Ya dio permiso antes (esta misma casilla).
         casillaRecordar.checked = true;
         botonOlvidarDatos.hidden = false;

@@ -202,7 +202,7 @@
     },
   };
 
-  // ---- Registro del cliente: solo correo + teléfono (localStorage) ----
+  // ---- Registro del cliente: apellidos, correo y teléfono (localStorage) ----
   let cacheRegistro;
 
   function obtenerRegistroInterno() {
@@ -212,7 +212,7 @@
     return cacheRegistro;
   }
 
-  // Correo y teléfono recordados (solo con permiso, casilla del carrito).
+  // Apellidos, correo y teléfono recordados (solo con permiso, casilla del carrito).
   // PUNTO DE INTEGRACIÓN: cuando exista el login de cuentas web, estos datos
   // pasan a la configuración de la cuenta (en la base, cuenta_web/cliente) y se
   // cargarán solos al iniciar sesión; esta API queda solo para invitados.
@@ -220,9 +220,9 @@
     obtener() {
       return Promise.resolve().then(obtenerRegistroInterno);
     },
-    guardar({ correo, telefono }) {
+    guardar({ correo, telefono, apellidos = "" }) {
       return Promise.resolve().then(() => {
-        const datos = { correo, telefono, guardadoEn: new Date().toISOString() };
+        const datos = { correo, telefono, apellidos, guardadoEn: new Date().toISOString() };
         cacheRegistro = datos;
         marcarActualizacionInterno();
         const ok = escribirJSON(localStorage, CLAVE_REGISTRO, datos);
