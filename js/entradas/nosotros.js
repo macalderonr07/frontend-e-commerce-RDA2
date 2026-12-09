@@ -1,8 +1,8 @@
 // js/entradas/nosotros.js — entrada de Vite para nosotros.html
-// Esta página es estática: solo necesita el encabezado (la insignia del
-// carrito y el enlace a la administración) y el menú.
-import { publicarGlobales } from "./_legado.js";
+//
+// Esta página ya está migrada del todo: su contenido es texto fijo (quiénes
+// somos, cómo comprar en persona) y lo único dinámico era el encabezado.
+import Encabezado from "../vue/componentes/Encabezado.vue";
+import { montar } from "../vue/montar.js";
 
-publicarGlobales();
-await import("../legado/encabezado.js");
-await import("../legado/menu.js");
+montar("#encabezado", Encabezado, { actual: "nosotros" });

@@ -102,6 +102,10 @@ async function revisarPagina(pagina, ruta, errores) {
   await pagina.goto(BASE + ruta);
   await pagina.waitForLoadState("networkidle");
   await pagina.waitForSelector(LISTA[ruta], { state: "attached" });
+  // El encabezado lo pinta Vue. Se exige explícitamente porque si no se montara,
+  // axe auditaría una barra vacía y daría 0 violaciones sin que nada avisara:
+  // el silencio se vería igual que el éxito.
+  await pagina.waitForSelector("#encabezado nav [href='catalogo.html']", { state: "attached" });
   await pagina.waitForTimeout(300); // Tailwind CDN genera estilos de lo recién pintado
   const { ancho, pantalla } = await pagina.evaluate(() => ({
     ancho: document.documentElement.scrollWidth,
@@ -171,6 +175,40 @@ try {
     };
   });
   const tarjetasVisibles = () => pagina.locator("#rejillaProductos > li:not([hidden])").count();
+
+  await prueba("Menú de celular: abre, cierra con Escape devolviendo el foco, y cierra al tocar fuera", async () => {
+    // Comportamiento del componente Encabezado. No estaba probado antes de la
+    // migración a Vue y es justo lo que se reescribió, así que ahora sí.
+    const contexto = await navegador.newContext(devices["iPhone SE"]);
+    await contexto.addInitScript(sinApi); // como el resto: sin API, para no depender del backend
+    const pagina = await contexto.newPage();
+    const errores = vigilar(pagina);
+    await pagina.goto(`${BASE}index.html`);
+    await pagina.waitForSelector("#botonMenu");
+
+    const visible = () => pagina.isVisible("#listaNav");
+    const expandido = () => pagina.getAttribute("#botonMenu", "aria-expanded");
+
+    esperar((await visible()) === false, "la lista del menú se ve antes de abrirla");
+    esperar((await expandido()) === "false", "aria-expanded no empieza en false");
+
+    await pagina.click("#botonMenu");
+    esperar(await visible(), "la lista no se ve después de abrir el menú");
+    esperar((await expandido()) === "true", "aria-expanded no pasó a true");
+
+    await pagina.keyboard.press("Escape");
+    esperar((await visible()) === false, "Escape no cerró el menú");
+    const enfocado = await pagina.evaluate(() => document.activeElement?.id);
+    esperar(enfocado === "botonMenu", `tras Escape el foco quedó en "${enfocado}" y no en el botón`);
+
+    await pagina.click("#botonMenu");
+    esperar(await visible(), "no volvió a abrir");
+    await pagina.click("h1");
+    esperar((await visible()) === false, "tocar fuera no cerró el menú");
+
+    esperar(errores.length === 0, errores.join("; "));
+    await contexto.close();
+  });
 
   await prueba("Header: acceso a la administración en todas las páginas (local -> :8090)", async () => {
     for (const ruta of Object.keys(LISTA)) {
