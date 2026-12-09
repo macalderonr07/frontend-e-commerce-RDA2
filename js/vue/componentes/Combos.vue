@@ -106,7 +106,7 @@ async function agregar(combo) {
                         class="inline-flex min-h-11 items-center rounded-lg bg-accion px-4 font-bold text-accion-texto transition-colors hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-accion-noche dark:text-accion-nochetexto"
                         :data-combo="combo.codigo"
                         :disabled="(elegido.get(combo.codigo)?.disponible ?? 0) < 1"
-                        :aria-label="`Agregar ${combo.nombre} en color ${elegido.get(combo.codigo)?.color} a la cotización`"
+                        :aria-label="`Agregar combo: ${combo.nombre} en color ${elegido.get(combo.codigo)?.color}`"
                         @click="agregar(combo)"
                     >
                         {{

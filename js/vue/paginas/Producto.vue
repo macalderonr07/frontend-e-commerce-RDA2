@@ -281,7 +281,7 @@ onMounted(p.cargar);
                         :disabled="cantidadBloqueada"
                         @click="p.restar"
                     >
-                        −
+                        <span aria-hidden="true">−</span>
                     </button>
                     <input
                         id="cantidadProducto"
@@ -304,7 +304,7 @@ onMounted(p.cargar);
                         :disabled="noPuedeSumar"
                         @click="p.sumar"
                     >
-                        +
+                        <span aria-hidden="true">+</span>
                     </button>
                 </div>
 

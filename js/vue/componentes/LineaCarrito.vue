@@ -116,7 +116,7 @@ const alEscribir = (evento) => {
                     :disabled="fija"
                     @click="emitir('cambiar', item.cantidad - 1)"
                 >
-                    −
+                    <span aria-hidden="true">−</span>
                 </button>
                 <input
                     type="number"
@@ -136,7 +136,7 @@ const alEscribir = (evento) => {
                     :disabled="fija || topeAlcanzado"
                     @click="emitir('cambiar', item.cantidad + 1)"
                 >
-                    +
+                    <span aria-hidden="true">+</span>
                 </button>
             </div>
 

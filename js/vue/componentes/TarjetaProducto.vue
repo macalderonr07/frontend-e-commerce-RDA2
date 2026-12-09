@@ -14,6 +14,11 @@ const props = defineProps({
     producto: { type: Object, required: true },
     oculta: { type: Boolean, default: false },
     enlace: { type: String, required: true },
+    // El nivel del titulo depende de DONDE se usa la tarjeta: en el catalogo
+    // cuelga del h1 de la pagina (h2), y bajo "Productos relacionados" cuelga de
+    // ese h2 (h3). Fijarlo en el componente rompia la jerarquia en uno de los
+    // dos sitios, y quien navega por encabezados usa esa jerarquia como indice.
+    nivel: { type: String, default: "h2" },
 });
 
 const emitir = defineEmits(["agregar"]);
@@ -84,13 +89,13 @@ const moneda = (valor) => `$${valor.toFixed(2)}`;
             </figure>
 
             <div class="flex flex-1 flex-col gap-1.5 p-5">
-                <h3 class="mb-0 text-base font-semibold">
+                <component :is="nivel" class="mb-0 text-base font-semibold">
                     <a
                         class="text-elite-dark no-underline after:absolute after:inset-0 after:content-[''] dark:text-elitenight-dark"
                         :href="`producto.html?id=${encodeURIComponent(producto.id)}`"
                         >{{ producto.nombre }}</a
                     >
-                </h3>
+                </component>
                 <p class="m-0 text-sm text-elite-text dark:text-elitenight-text">
                     {{ producto.id }} · {{ producto.presentacion }}
                 </p>
@@ -130,7 +135,7 @@ const moneda = (valor) => `$${valor.toFixed(2)}`;
                         type="button"
                         disabled
                         :class="`${CLASES_AGREGAR} cursor-not-allowed opacity-60`"
-                        :aria-label="`${producto.nombre}: agotado`"
+                        :aria-label="`Agotado: ${producto.nombre}`"
                     >
                         <span class="texto-boton-carrito">Agotado</span>
                     </button>
@@ -139,7 +144,7 @@ const moneda = (valor) => `$${valor.toFixed(2)}`;
                         v-else-if="hayQueElegir"
                         :href="enlace"
                         :class="`${CLASES_AGREGAR} no-underline`"
-                        :aria-label="`Elegir color de ${producto.nombre}`"
+                        :aria-label="`Elegir color: ${producto.nombre}`"
                     >
                         <span class="texto-boton-carrito">Elegir color</span>
                     </a>
@@ -148,7 +153,7 @@ const moneda = (valor) => `$${valor.toFixed(2)}`;
                         v-else
                         type="button"
                         :class="confirmado ? CLASES_AGREGADO : CLASES_AGREGAR"
-                        :aria-label="`Agregar ${producto.nombre} a la cotización`"
+                        :aria-label="`Agregar a la cotización: ${producto.nombre}`"
                         @click="agregar"
                     >
                         <!-- Ícono propio en vez del emoji 🛒, que cada sistema dibuja distinto. -->

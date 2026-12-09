@@ -6,6 +6,10 @@
 //   - Sin errores de JavaScript ni en consola.
 //   - Sin scroll horizontal (la página cabe en la pantalla).
 //   - Accesibilidad WCAG 2.2 AA con axe-core: 0 violaciones.
+//   - La auditoría ESTRUCTURAL de scripts/auditar-pantalla.mjs (13 puntos),
+//     la misma que corre el panel de administración: lo que axe no puede saber
+//     sin entender qué hace la página (que una tabla de datos necesita caption,
+//     que el nombre accesible de un botón tiene que incluir su texto visible...).
 // Y las funciones clave: filtros del catálogo (URL, texto, sessionStorage), ficha
 // de producto, carrito en localStorage, checkout (validación, nombres de empresa,
 // teléfonos con espacios o +593, confirmación antes de vaciar, historial en IndexedDB,
@@ -21,6 +25,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
+import { COMPROBACIONES, auditarPantalla } from "./auditar-pantalla.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
@@ -65,6 +70,10 @@ const BASE = `http://localhost:${servidor.address().port}/`;
 // ------------------------------------------------------------ mini framework
 const fallos = [];
 let pruebas = 0;
+// Cada comprobación estructural se cuenta aparte: son 13 por cada página
+// visitada, y el número da una idea de la cobertura real que una sola línea de
+// "20 páginas revisadas" esconde.
+let estructurales = 0;
 async function prueba(nombre, fn) {
   pruebas += 1;
   try {
@@ -122,6 +131,14 @@ async function revisarPagina(pagina, ruta, errores) {
         violations.map((v) => `${v.id} (${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")})`).join("; ")
     );
   }
+  // Auditoría estructural: se suma a axe, no lo reemplaza.
+  const hallado = await auditarPantalla(pagina);
+  for (const [clave, titulo] of COMPROBACIONES) {
+    estructurales += 1;
+    const fallos = hallado[clave] ?? [];
+    if (fallos.length > 0) problemas.push(`${titulo}: ${fallos.slice(0, 3).join("; ")}`);
+  }
+
   problemas.push(...errores);
   esperar(problemas.length === 0, problemas.join("\n      "));
 }
@@ -388,6 +405,16 @@ try {
     esperar(!(await pagina.isChecked("#recordarDatosCheckout")), "la casilla sigue marcada");
   });
 
+  await prueba("Carrito CON líneas: accesibilidad y estructura (el stepper y el botón de borrar)", async () => {
+    // La auditoría de páginas corre con el carrito VACÍO, así que no llega a ver
+    // las líneas: ni el stepper −/+ de cada una, ni el botón de eliminar, ni los
+    // avisos de stock. Y es justo el estado que importa de esta página.
+    await pagina.goto(`${BASE}carrito.html`);
+    await pagina.waitForSelector("#listaCarrito li");
+    const errores = vigilar(pagina);
+    await revisarPagina(pagina, "carrito.html", errores);
+  });
+
   await prueba("Ficha inexistente muestra el error (sin inyectar el id como HTML)", async () => {
     await pagina.goto(BASE + "producto.html?id=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E");
     await pagina.waitForSelector("#errorProducto:not([hidden])");
@@ -409,4 +436,4 @@ if (fallos.length) {
   console.error(`✘ ${fallos.length} de ${pruebas} pruebas fallaron.`);
   process.exit(1);
 }
-console.log(`✔ ${pruebas} pruebas en navegador sin problemas.`);
+console.log(`✔ ${pruebas} pruebas en navegador sin problemas (incluidas ${estructurales} comprobaciones estructurales y axe en cada página).`);
