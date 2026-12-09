@@ -62,22 +62,27 @@
         <section class="carrusel" id="carruselNovedades" aria-roledescription="carrusel" aria-labelledby="titulo-novedades">
           <p class="mb-1 text-sm font-bold uppercase tracking-[0.15em] text-elite-border">Recién ingresados a bodega</p>
           <h2 class="mb-4 text-2xl font-bold text-white md:text-3xl" id="titulo-novedades">Novedades</h2>
-          <div class="carrusel-marco">
-            <div class="carrusel-diapositivas" id="diapositivasNovedades" aria-live="off">
-              <ul class="carrusel-respaldo">
-                <li><a href="producto.html?id=CE-1042">Nuevo ingreso: Cuero graso natural</a></li>
-                <li><a href="producto.html?id=CE-3006">Nuevo ingreso: Suela EVA liviana</a></li>
-              </ul>
+          <!-- Hueco de Carrusel.vue. Lo de dentro es el respaldo: es lo que se ve
+               sin JavaScript (y si el catálogo no carga), y Vue lo reemplaza al
+               montarse. -->
+          <div id="carrusel">
+            <div class="carrusel-marco">
+              <div class="carrusel-diapositivas">
+                <ul class="carrusel-respaldo">
+                  <li><a href="producto.html?id=CE-1042">Nuevo ingreso: Cuero graso natural</a></li>
+                  <li><a href="producto.html?id=CE-3006">Nuevo ingreso: Suela EVA liviana</a></li>
+                </ul>
+              </div>
             </div>
           </div>
-          <ul class="carrusel-miniaturas" id="miniaturasNovedades" aria-label="Elegir novedad"></ul>
         </section>
       </div>
     </section>
 
     <section class="border-b border-elite-border bg-white dark:border-elitenight-border dark:bg-elitenight-bg" aria-label="El catálogo en cifras">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-6">
-        <dl class="m-0 flex flex-wrap gap-x-10 gap-y-3">
+        <!-- Hueco de Cifras.vue; los números de dentro son el respaldo. -->
+        <dl id="cifras" class="m-0 flex flex-wrap gap-x-10 gap-y-3">
           <div>
             <dt class="text-sm">Productos</dt>
             <dd class="m-0 text-3xl font-bold text-elite-dark dark:text-elitenight-dark" id="cifraProductos">16</dd>
@@ -105,7 +110,8 @@
       <!-- La fila de tarjetas usa más ancho que el texto (hasta 90rem) para que los
            nombres de las 8 líneas quepan sin cortarse en escritorio. -->
       <div class="mx-auto max-w-[90rem] px-4">
-        <ul class="categorias">
+        <!-- Hueco de Lineas.vue; las tarjetas de dentro son el respaldo. -->
+        <ul id="lineas" class="categorias">
           <li class="categoria" data-cat="cueros">
             <a href="catalogo.html?cat=cueros">
               <span class="categoria-foto" aria-hidden="true"><img src="/assets/img/ce-1042-cuero-graso.webp" srcset="/assets/img/ce-1042-cuero-graso.webp 300w" sizes="(min-width: 80em) 18rem, (min-width: 40em) 25vw, 50vw" alt="" loading="lazy"></span>

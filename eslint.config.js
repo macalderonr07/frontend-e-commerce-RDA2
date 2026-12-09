@@ -14,6 +14,20 @@ const REGLAS = {
     "prefer-const": "error",
     // El guion bajo marca lo que no se usa a propósito.
     "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" }],
+    // El nombre de un componente de una sola palabra podría chocar con una
+    // etiqueta HTML futura; aquí son de una palabra a propósito (Carrusel,
+    // Cifras, Lineas) y van siempre dentro del marcado de una página.
+    "vue/multi-word-component-names": "off",
+    // El marcado lleva clases de Tailwind, que son muchas y largas: ordenar
+    // atributos o contar cuántos caben por línea no aporta nada y solo mete
+    // ruido en el informe.
+    "vue/attributes-order": "off",
+    "vue/max-attributes-per-line": "off",
+    "vue/singleline-html-element-content-newline": "off",
+    "vue/html-indent": "off",
+    "vue/html-self-closing": "off",
+    "vue/html-closing-bracket-newline": "off",
+    "vue/multiline-html-element-content-newline": "off",
 };
 
 export default [

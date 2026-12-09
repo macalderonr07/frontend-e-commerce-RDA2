@@ -13,7 +13,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { carrito } from "../../models/carrito.js";
 
-const props = defineProps({
+// La plantilla lee `actual` directamente, así que no hace falta quedarse con
+// lo que devuelve defineProps.
+defineProps({
     // "inicio" | "catalogo" | "nosotros" | null (producto y carrito no están en el menú)
     actual: { type: String, default: null },
 });
