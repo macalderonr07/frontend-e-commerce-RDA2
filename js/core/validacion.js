@@ -90,6 +90,46 @@ function resumirErrores(invalidos, accion = "enviar") {
 }
 
 
+// ---------------------------------------------------------------------------
+// Validación por VALOR, para los componentes Vue.
+//
+// validarCampo() (más arriba) recibe elementos del DOM y les pone clases y
+// aria-invalid a mano. Eso tenía sentido cuando el formulario se armaba a mano;
+// en un componente, el estado se enlaza y lo único que hace falta es saber si un
+// valor está mal y por qué. Así además se puede probar sin navegador.
+//
+// Cada campo trae su regla completa, incluido si es opcional y si hay que
+// normalizar antes de probar el patrón (el teléfono).
+export const CAMPOS = {
+  nombre: { patron: patrones.nombre, mensaje: mensajesError.nombre },
+  // Opcional: quien cotiza puede ser una empresa, que no tiene apellidos.
+  apellidos: { patron: patrones.apellidos, mensaje: mensajesError.apellidos, opcional: true },
+  correo: { patron: patrones.correo, mensaje: mensajesError.correo },
+  telefono: { patron: patrones.telefono, mensaje: mensajesError.telefono, opcional: true, normalizar: normalizarTelefono },
+  mensaje: { patron: patrones.mensaje, mensaje: mensajesError.mensaje, opcional: true },
+};
+
+/** El mensaje de error de un campo, o null si el valor está bien. */
+export function errorDe(campo, valor) {
+  const regla = CAMPOS[campo];
+  if (!regla) throw new Error(`No hay regla de validación para "${campo}"`);
+  const limpio = (regla.normalizar ?? ((v) => v))(String(valor ?? "").trim());
+  if (regla.opcional && limpio === "") return null;
+  return regla.patron.test(limpio) ? null : regla.mensaje;
+}
+
+/**
+ * El mensaje general cuando hay campos con error. No remite al color
+ * ("marcados en rojo") sino que NOMBRA los campos, porque quien no distingue el
+ * rojo necesita saber cuáles son (auditoría IHC, H11).
+ */
+export function resumirCampos(etiquetas, accion = "enviar") {
+  const lista = etiquetas.join(", ");
+  return etiquetas.length === 1
+    ? `Antes de ${accion}, corrige este campo: ${lista}.`
+    : `Antes de ${accion}, corrige estos ${etiquetas.length} campos: ${lista}.`;
+}
+
 export const validacion = {
   patrones,
   mensajesError,
