@@ -208,7 +208,7 @@
     const formatoCantidad = (n) => String(Math.round(n * 100) / 100);
     let modoPieza = "banda"; // "banda" (entera) | "media" | "pies"
     let bandaElegida = null;
-    let fsModo = null;
+    let fsModo; // se asigna al armar el selector de modo
     let fsBanda = null;
     let opcionesBanda = null;
     let notaPieza = null;

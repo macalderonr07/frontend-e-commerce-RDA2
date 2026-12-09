@@ -11,21 +11,29 @@
 // teléfonos con espacios o +593, confirmación antes de vaciar, historial en IndexedDB,
 // "Volver a pedir", cookie, datos guardados solo con permiso y "Olvidar mis datos").
 //
-// Los valores esperados se calculan desde data/catalogo.json (no están fijos en
+// Los valores esperados se calculan desde public/data/catalogo.json (no están fijos en
 // el código), así la prueba sigue sirviendo si se agregan productos.
 // Nota: Tailwind se carga desde su CDN, así que las pruebas necesitan internet.
 
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const CATALOGO = JSON.parse(readFileSync("data/catalogo.json", "utf8"));
-const RAIZ = process.cwd();
+const CATALOGO = JSON.parse(readFileSync("public/data/catalogo.json", "utf8"));
+// Se verifica dist/, que es LO QUE SE PUBLICA: el HTML con los módulos ya
+// empaquetados y public/ copiado tal cual. Verificar las fuentes probaría algo
+// que nadie llega a usar. Si no está construido se dice claro, en vez de fallar
+// con un 404 que no explica nada.
+const RAIZ = join(process.cwd(), "dist");
+if (!existsSync(join(RAIZ, "index.html"))) {
+  console.error("No hay dist/: corre primero npm run build");
+  process.exit(1);
+}
 
 // ------------------------------------------------------------ servidor estático
 const TIPOS = {
@@ -127,9 +135,9 @@ const DISPOSITIVOS = {
   "iPhone SE oscuro": { ...devices["iPhone SE"], colorScheme: "dark" },
 };
 
-// Estas pruebas verifican el sitio estático contra data/catalogo.json: se apaga la
-// API del servidor (js/api.js) para que el resultado no dependa de si hay un
-// backend corriendo en la máquina.
+// Estas pruebas verifican el sitio contra public/data/catalogo.json: se apaga la
+// API (window.CE_API_URL = "" antes de que corra cualquier script de la página)
+// para que el resultado no dependa de si hay un backend en la máquina.
 const sinApi = () => {
   window.CE_API_URL = "";
 };

@@ -8,10 +8,11 @@
             name="description"
             content="Revisa, edita y envía tu lista de cotización de insumos de Comercial Elite por WhatsApp o correo.">
         <link rel="canonical" href="https://www.comercialelite.com/carrito.html">
-        <link rel="icon" href="assets/img/logo-64.png" type="image/png">
+        <link rel="icon" href="/assets/img/logo-64.png" type="image/png">
 
         <script src="https://cdn.tailwindcss.com"></script>
-        <script src="js/tailwind-config.js"></script>
+        <script src="/js/tailwind-config.js"></script>
+        <script src="/js/config.js"></script>
         <link rel="stylesheet" href="styles.css">
     </head>
     <body
@@ -24,8 +25,8 @@
                 <a class="inline-flex items-center gap-3 no-underline" href="index.html">
                     <img
                         class="h-14 w-14 shrink-0"
-                        src="assets/img/logo-56.webp"
-                        srcset="assets/img/logo-56.webp 1x, assets/img/logo-112.webp 2x"
+                        src="/assets/img/logo-56.webp"
+                        srcset="/assets/img/logo-56.webp 1x, /assets/img/logo-112.webp 2x"
                         alt=""
                         width="56"
                         height="56">
@@ -473,7 +474,7 @@
                     <p class="mb-0">
                         <a
                             class="text-white hover:text-elite-lime focus-visible:text-elite-lime dark:text-elitenight-text dark:hover:text-elitenight-dark dark:focus-visible:text-elitenight-dark"
-                            href="assets/catalogo.pdf"
+                            href="/assets/catalogo.pdf"
                             >Descargar catálogo (PDF, 1 KB)</a
                         >
                     </p>
@@ -514,11 +515,6 @@
             </div>
         </footer>
 
-        <script src="js/storage.js"></script>
-        <script src="js/api.js"></script>
-        <script src="js/validacion.js"></script>
-        <script src="js/encabezado.js"></script>
-        <script src="js/menu.js"></script>
-        <script src="js/carrito.js"></script>
+        <script type="module" src="js/entradas/carrito.js"></script>
     </body>
 </html>

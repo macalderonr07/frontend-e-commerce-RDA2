@@ -2,18 +2,32 @@
   "name": "comercial-elite",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Catalogo con carrito de cotizacion de Comercial Elite (Tailwind, sitio estatico)",
   "scripts": {
-    "serve": "python3 -m http.server 8080",
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite preview",
+    "lint": "eslint .",
+    "test": "node --test",
     "verificar:estatico": "node scripts/verificar-estatico.mjs",
-    "verificar:html": "html-validate index.html catalogo.html producto.html carrito.html nosotros.html",
+    "verificar:html": "html-validate dist/*.html",
     "verificar:e2e": "node scripts/verificar-e2e.mjs",
-    "verificar": "npm run verificar:estatico && npm run verificar:html && npm run verificar:e2e",
+    "verificar": "npm run lint && npm test && npm run verificar:estatico && npm run build && npm run verificar:html && npm run verificar:e2e",
     "preparar-sitio": "node scripts/preparar-sitio.mjs"
   },
+  "dependencies": {
+    "vue": "^3.5.47"
+  },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@vitejs/plugin-vue": "^6.1.1",
     "axe-core": "^4.13.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
     "html-validate": "^11.16.2",
-    "playwright": "^1.63.0"
+    "playwright": "^1.63.0",
+    "vite": "^8.4.2"
   }
 }

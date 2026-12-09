@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ficha de producto — Comercial Elite</title>
   <meta name="description" id="descripcionPagina" content="Ficha de producto de Comercial Elite: código, presentación, colores y uso típico.">
-  <link rel="icon" href="assets/img/logo-64.png" type="image/png">
+  <link rel="icon" href="/assets/img/logo-64.png" type="image/png">
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="js/tailwind-config.js"></script>
+  <script src="/js/tailwind-config.js"></script>
+  <script src="/js/config.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-elite-crema font-sans leading-[1.55] text-elite-text antialiased dark:bg-elitenight-bg dark:text-elitenight-text">
@@ -17,7 +18,7 @@
   <header class="sticky top-0 z-50 bg-elite-ink">
     <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-5 px-4 py-2.5">
       <a class="inline-flex items-center gap-3 no-underline" href="index.html">
-        <img class="h-14 w-14 shrink-0" src="assets/img/logo-56.webp" srcset="assets/img/logo-56.webp 1x, assets/img/logo-112.webp 2x" alt="" width="56" height="56">
+        <img class="h-14 w-14 shrink-0" src="/assets/img/logo-56.webp" srcset="/assets/img/logo-56.webp 1x, /assets/img/logo-112.webp 2x" alt="" width="56" height="56">
         <span class="text-lg font-bold tracking-wide text-white">Comercial Elite</span>
       </a>
       <nav class="flex flex-wrap items-center gap-2" aria-label="Principal">
@@ -153,7 +154,7 @@
           <li>Lunes a viernes: 06:30 – 17:30</li>
           <li>Sábado: 07:00 – 13:30</li>
         </ul>
-        <p class="mb-0"><a class="text-white hover:text-elite-lime focus-visible:text-elite-lime dark:text-elitenight-text dark:hover:text-elitenight-dark dark:focus-visible:text-elitenight-dark" href="assets/catalogo.pdf">Descargar catálogo (PDF, 1 KB)</a></p>
+        <p class="mb-0"><a class="text-white hover:text-elite-lime focus-visible:text-elite-lime dark:text-elitenight-text dark:hover:text-elitenight-dark dark:focus-visible:text-elitenight-dark" href="/assets/catalogo.pdf">Descargar catálogo (PDF, 1 KB)</a></p>
       </div>
       <div>
         <h2 class="text-white dark:text-elitenight-dark">Síguenos</h2>
@@ -169,10 +170,6 @@
     </div>
   </footer>
 
-  <script src="js/storage.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/encabezado.js"></script>
-  <script src="js/menu.js"></script>
-  <script src="js/producto.js"></script>
+  <script type="module" src="js/entradas/producto.js"></script>
 </body>
 </html>
