@@ -30,40 +30,11 @@
     <div class="mx-auto max-w-6xl px-4 pb-14">
       <h1 class="mb-6 text-3xl font-bold leading-tight md:text-4xl">Catálogo de insumos</h1>
 
-      <div class="grid items-start gap-8 s55:grid-cols-[16rem_1fr]">
-        <details class="rounded-lg border border-elite-border bg-elite-tint p-5 max-[54.99em]:rounded-none max-[54.99em]:border-0 max-[54.99em]:bg-transparent max-[54.99em]:p-0 dark:border-elitenight-border dark:bg-elitenight-tint dark:max-[54.99em]:border-0 dark:max-[54.99em]:bg-transparent" open>
-          <summary class="font-semibold [&::-webkit-details-marker]:hidden max-[54.99em]:inline-flex max-[54.99em]:min-h-11 max-[54.99em]:cursor-pointer max-[54.99em]:list-none max-[54.99em]:items-center max-[54.99em]:gap-1.5 max-[54.99em]:rounded-lg max-[54.99em]:border max-[54.99em]:border-elite-border max-[54.99em]:bg-elite-tint max-[54.99em]:px-5 max-[54.99em]:py-2 dark:max-[54.99em]:border-elitenight-border dark:max-[54.99em]:bg-elitenight-tint">Filtrar productos</summary>
-          <div class="max-[54.99em]:mt-3 max-[54.99em]:rounded-lg max-[54.99em]:border max-[54.99em]:border-elite-border max-[54.99em]:bg-elite-tint max-[54.99em]:p-5 dark:max-[54.99em]:border-elitenight-border dark:max-[54.99em]:bg-elitenight-tint">
-            <div class="mb-5">
-              <label class="mb-1.5 block font-bold text-elite-dark dark:text-elitenight-dark" for="buscador">Buscar por nombre</label>
-              <input class="min-h-11 w-full rounded-lg border-2 border-elite-borderstrong bg-white px-3 py-2 text-elite-text focus-visible:border-elite-dark dark:border-elitenight-border dark:bg-elitenight-bg dark:text-elitenight-text dark:focus-visible:border-elitenight-dark" type="search" id="buscador" name="buscador" placeholder="Ej. cuero, suela, hilo…" autocomplete="off">
-            </div>
-            <fieldset class="mb-5 border-0 p-0" id="filtroCategoria">
-              <legend class="mb-1.5 p-0 font-bold text-elite-dark dark:text-elitenight-dark">Categoría</legend>
-              <!-- Las opciones las genera catalogo.js desde el catálogo cargado (API o JSON) -->
-            </fieldset>
-            <!-- Facetas que salen de los datos: unidad de medida, características
-                 (Color...) y presentación. Dependen de la categoría: aparecen al
-                 elegir una y solo muestran opciones de esa categoría. -->
-            <p class="mb-5 text-sm text-elite-text dark:text-elitenight-text" id="ayudaFiltros" hidden>
-              Elige una categoría para filtrar por unidad de medida, color y presentación.
-            </p>
-            <div id="filtrosDinamicos"></div>
-            <button type="button" class="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 border-elite-borderstrong bg-white px-6 py-2.5 font-bold text-elite-ink no-underline transition-colors hover:bg-elite-tint dark:border-elitenight-border dark:bg-elitenight-bg dark:text-elitenight-text dark:hover:bg-elitenight-tint" id="botonLimpiar">Limpiar filtros</button>
-          </div>
-        </details>
-
-        <div>
-          <p class="mb-3 font-semibold" id="contadorResultados" role="status" aria-live="polite">Cargando catálogo…</p>
-          <p class="mb-3 empty:hidden" id="avisoCarritoGlobal" role="status" aria-live="polite"></p>
-          <ul class="grid grid-cols-1 gap-5 s30:grid-cols-2 s60:grid-cols-3" id="rejillaProductos" aria-busy="true"></ul>
-          <p class="mt-3" id="sinResultados" hidden>No encontramos productos con ese filtro. <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 border-elite-borderstrong bg-white px-6 py-2.5 font-bold text-elite-ink no-underline transition-colors hover:bg-elite-tint dark:border-elitenight-border dark:bg-elitenight-bg dark:text-elitenight-text dark:hover:bg-elitenight-tint" id="botonLimpiarAlterno">Limpiar filtros</button></p>
-          <p class="mt-3" id="errorCarga" role="alert" hidden>
-            No pudimos cargar el catálogo en este momento. Puedes
-            <a href="/assets/catalogo.pdf">descargar el catálogo en PDF</a>
-            o <a href="https://wa.me/593987855906?text=Hola%2C%20quiero%20el%20catálogo%20de%20Comercial%20Elite">pedirlo por WhatsApp</a>.
-          </p>
-        </div>
+      <!-- Hueco de Catalogo.vue: el componente pinta las dos columnas de esta
+           rejilla (filtros y resultados). El h1 se queda en el HTML, que es lo
+           que leen los buscadores. -->
+      <div id="catalogo" class="grid items-start gap-8 s55:grid-cols-[16rem_1fr]">
+        <p class="mb-3 font-semibold">Cargando catálogo…</p>
       </div>
     </div>
   </main>

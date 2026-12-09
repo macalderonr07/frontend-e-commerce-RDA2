@@ -35,6 +35,12 @@ const PUBLICO = "public";
 const CATALOGO_JSON = join(PUBLICO, "data", "catalogo.json");
 /** Resuelve una ruta de las páginas: "/x" sale de public/, lo demás de la raíz. */
 const resolverRuta = (ruta) => (ruta.startsWith("/") ? join(PUBLICO, ruta.slice(1)) : ruta);
+/**
+ * Resuelve una ruta del CATÁLOGO. Las del JSON son relativas a la raíz del
+ * SITIO publicado ("assets/img/x.webp"), que en el repositorio es public/:
+ * resolverlas contra la raíz del repositorio las daría todas por inexistentes.
+ */
+const enPublico = (ruta) => join(PUBLICO, (ruta ?? "").replace(/^\//, ""));
 
 // ---------------------------------------------------------------- 1. JavaScript
 seccion("Sintaxis de JavaScript");
@@ -95,9 +101,9 @@ if (catalogo) {
     if (!Array.isArray(p.colores) || p.colores.length === 0) fallo(`${donde}: "colores" debe ser una lista no vacía`);
     if (typeof p.novedad !== "boolean") fallo(`${donde}: "novedad" debe ser true o false`);
     if (!FECHA.test(p.fechaIngreso ?? "")) fallo(`${donde}: "fechaIngreso" debe ser AAAA-MM-DD`);
-    if (!existsSync(p.imagen ?? "")) fallo(`${donde}: no existe la imagen principal ${p.imagen}`);
+    if (!existsSync(enPublico(p.imagen))) fallo(`${donde}: no existe la imagen principal ${p.imagen}`);
     for (const [, archivo] of (p.srcset ?? "").matchAll(/(\S+)\s+\d+w/g)) {
-      if (!existsSync(archivo)) fallo(`${donde}: el srcset apunta a ${archivo}, que no existe`);
+      if (!existsSync(enPublico(archivo))) fallo(`${donde}: el srcset apunta a ${archivo}, que no existe`);
     }
 
     const galeria = Array.isArray(p.imagenes) ? p.imagenes : [];
@@ -107,7 +113,7 @@ if (catalogo) {
     galeria.forEach((foto, i) => {
       const f = `${donde}, foto ${i + 1}`;
       fotos += 1;
-      if (!existsSync(foto.src ?? "")) fallo(`${f}: no existe el archivo ${foto.src}`);
+      if (!existsSync(enPublico(foto.src))) fallo(`${f}: no existe el archivo ${foto.src}`);
       if (srcs.has(foto.src)) fallo(`${f}: foto repetida ${foto.src}`);
       srcs.add(foto.src);
       if (!foto.alt?.trim()) fallo(`${f}: falta el texto alternativo (WCAG 1.1.1)`);
@@ -179,7 +185,10 @@ if (catalogo?.empresa) {
   const { telefono, correo, direccion, horario = [] } = catalogo.empresa;
   const digitos = telefono.replace(/\D/g, "");
   const calle = direccion.split(",")[0];
-  const fuentes = [...PAGINAS, ...archivosJS];
+  // Los .vue entran a la fuerza: el teléfono y el WhatsApp viven ahora en
+  // componentes (el encabezado, la ficha), así que si no se revisaran, un número
+  // cambiado en el catálogo y no en el componente pasaría sin que nada avisara.
+  const fuentes = [...PAGINAS, ...archivosJS, ...archivosVue];
   for (const archivo of fuentes) {
     const texto = readFileSync(archivo, "utf8");
     for (const [, numero] of texto.matchAll(/wa\.me\/(\d+)/g)) {
@@ -191,10 +200,15 @@ if (catalogo?.empresa) {
     for (const [, correoFijo] of texto.matchAll(/"([^"\s@:]+@[^"\s@]+\.[a-z]{2,})"/g)) {
       if (correoFijo !== correo) fallo(`${archivo}: correo fijo ${correoFijo}, pero empresa.correo es ${correo}`);
     }
+    // Cualquier "tel:" de cualquier fuente, no solo de las páginas: el
+    // teléfono del encabezado vive ahora en un componente .vue, y mientras esta
+    // comprobación miraba solo los .html, un número cambiado ahí pasaba sin que
+    // nada avisara.
+    for (const [, numero] of texto.matchAll(/tel:([^"'\s]+)/g)) {
+      if (numero !== telefono) fallo(`${archivo}: tel:${numero}, pero empresa.telefono es ${telefono}`);
+    }
+
     if (archivo.endsWith(".html")) {
-      for (const [, numero] of texto.matchAll(/href="tel:([^"]+)"/g)) {
-        if (numero !== telefono) fallo(`${archivo}: tel:${numero}, pero empresa.telefono es ${telefono}`);
-      }
       for (const [, numero] of texto.matchAll(/"telephone":\s*"([^"]+)"/g)) {
         if (numero !== telefono) fallo(`${archivo}: datos estructurados con teléfono ${numero}`);
       }
