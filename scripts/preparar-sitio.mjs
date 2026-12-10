@@ -8,13 +8,22 @@
 // archivo, js/config.js, que las páginas cargan antes que los módulos. Así hay
 // UN lugar que sabe la configuración, en vez de cinco parches de texto que se
 // rompían al cambiar una etiqueta.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const DIST = "dist";
 const CONFIG = `${DIST}/js/config.js`;
 
-if (!existsSync(CONFIG)) {
-    throw new Error(`No existe ${CONFIG}: corre primero "npm run build"`);
+// Se LEE directamente en vez de preguntar si existe y leer despues: eran dos
+// operaciones donde cabe una, y entre la pregunta y la lectura el archivo puede
+// cambiar (CodeQL lo marca como js/file-system-race). De paso el error cubre
+// tambien el caso de que exista y no se pueda leer.
+let base;
+try {
+    base = readFileSync(CONFIG, "utf8");
+} catch (error) {
+    // El error original va como `cause`: el mensaje explica que hacer y la
+    // causa conserva el ENOENT (o el permiso) para cuando no sea lo obvio.
+    throw new Error(`No se pudo leer ${CONFIG}: corre primero "npm run build"`, { cause: error });
 }
 
 const urlValida = (nombre, valor) => {
@@ -30,7 +39,7 @@ const API = (process.env.CE_API_URL ?? "").trim();
 // La administración (enlace del encabezado). Sin ella queda la que trae el HTML.
 const ADMIN = (process.env.CE_ADMIN_URL ?? "").trim();
 
-const lineas = [readFileSync(CONFIG, "utf8").trimEnd(), ""];
+const lineas = [base.trimEnd(), ""];
 
 if (API) {
     lineas.push(`window.CE_API_URL = ${JSON.stringify(urlValida("CE_API_URL", API))};`);
