@@ -5,10 +5,12 @@
 //   1. Sintaxis de todo el JavaScript (node --check).
 //   2. data/catalogo.json: estructura, ids únicos, categorías existentes, precios,
 //      al menos 3 fotos por producto con texto alternativo, y que cada imagen exista.
-//   3. Que cada src/href local de las páginas apunte a un archivo existente.
-//   4. Que cada página cargue storage.js antes que los scripts que usan AlmacenCE.
-//   5. Tokens de diseño en un solo archivo (js/tailwind-config.js), sin paletas
-//      inline por página (auditoría IHC, H1 y H6).
+//   3. Que cada src/href local de las páginas apunte a un archivo existente
+//      (las rutas que empiezan con "/" salen de public/, que Vite copia tal cual).
+//   4. Que cada página cargue UNA entrada de módulo que exista, y que los dos
+//      scripts clásicos (tailwind-config y config) vayan antes.
+//   5. Tokens de diseño en un solo archivo (public/js/tailwind-config.js), sin
+//      paletas inline por página (auditoría IHC, H1 y H6).
 //   6. Datos de contacto (teléfono, WhatsApp, correo, dirección, horario) iguales
 //      al campo "empresa" de data/catalogo.json en todas las páginas y scripts
 //      (auditoría IHC, H5), y peso anunciado del PDF igual al real (H13).
@@ -26,10 +28,36 @@ const fallo = (mensaje) => errores.push(mensaje);
 const seccion = (titulo) => console.log(`\n▶ ${titulo}`);
 
 const PAGINAS = ["index.html", "catalogo.html", "producto.html", "carrito.html", "nosotros.html"];
+// public/ se copia tal cual al sitio publicado: ahí viven el catálogo de
+// respaldo, las fotos (que el propio JSON referencia por su ruta, así que no
+// pueden llevar hash), robots.txt, sitemap.xml y js/config.js.
+const PUBLICO = "public";
+const CATALOGO_JSON = join(PUBLICO, "data", "catalogo.json");
+/** Resuelve una ruta de las páginas: "/x" sale de public/, lo demás de la raíz. */
+const resolverRuta = (ruta) => (ruta.startsWith("/") ? join(PUBLICO, ruta.slice(1)) : ruta);
+/**
+ * Resuelve una ruta del CATÁLOGO. Las del JSON son relativas a la raíz del
+ * SITIO publicado ("assets/img/x.webp"), que en el repositorio es public/:
+ * resolverlas contra la raíz del repositorio las daría todas por inexistentes.
+ */
+const enPublico = (ruta) => join(PUBLICO, (ruta ?? "").replace(/^\//, ""));
 
 // ---------------------------------------------------------------- 1. JavaScript
 seccion("Sintaxis de JavaScript");
-const archivosJS = readdirSync("js").filter((f) => f.endsWith(".js")).map((f) => join("js", f));
+// js/ ya tiene subcarpetas (core, models, entradas, legado). Los .vue no se
+// pueden pasar por node --check —no son JavaScript, son componentes— y de ellos
+// se encargan ESLint (npm run lint) y el build de Vite, que falla si no compilan.
+function archivosPorExtension(directorio, extension) {
+  const encontrados = [];
+  for (const entrada of readdirSync(directorio, { withFileTypes: true })) {
+    const ruta = join(directorio, entrada.name);
+    if (entrada.isDirectory()) encontrados.push(...archivosPorExtension(ruta, extension));
+    else if (entrada.name.endsWith(extension)) encontrados.push(ruta);
+  }
+  return encontrados;
+}
+const archivosJS = archivosPorExtension("js", ".js");
+const archivosVue = archivosPorExtension("js", ".vue");
 for (const archivo of archivosJS) {
   try {
     execFileSync(process.execPath, ["--check", archivo], { stdio: "pipe" });
@@ -37,7 +65,7 @@ for (const archivo of archivosJS) {
     fallo(`${archivo}: error de sintaxis\n${error.stderr}`);
   }
 }
-ok(`${archivosJS.length} archivos revisados`);
+ok(`${archivosJS.length} archivos revisados (${archivosVue.length} componentes .vue los revisan ESLint y el build)`);
 
 // ---------------------------------------------------------------- 2. Catálogo
 seccion("Catálogo (data/catalogo.json)");
@@ -45,7 +73,7 @@ const MIN_FOTOS = 3;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 let catalogo = null;
 try {
-  catalogo = JSON.parse(readFileSync("data/catalogo.json", "utf8"));
+  catalogo = JSON.parse(readFileSync(CATALOGO_JSON, "utf8"));
 } catch (error) {
   fallo(`data/catalogo.json: JSON inválido (${error.message})`);
 }
@@ -73,9 +101,9 @@ if (catalogo) {
     if (!Array.isArray(p.colores) || p.colores.length === 0) fallo(`${donde}: "colores" debe ser una lista no vacía`);
     if (typeof p.novedad !== "boolean") fallo(`${donde}: "novedad" debe ser true o false`);
     if (!FECHA.test(p.fechaIngreso ?? "")) fallo(`${donde}: "fechaIngreso" debe ser AAAA-MM-DD`);
-    if (!existsSync(p.imagen ?? "")) fallo(`${donde}: no existe la imagen principal ${p.imagen}`);
+    if (!existsSync(enPublico(p.imagen))) fallo(`${donde}: no existe la imagen principal ${p.imagen}`);
     for (const [, archivo] of (p.srcset ?? "").matchAll(/(\S+)\s+\d+w/g)) {
-      if (!existsSync(archivo)) fallo(`${donde}: el srcset apunta a ${archivo}, que no existe`);
+      if (!existsSync(enPublico(archivo))) fallo(`${donde}: el srcset apunta a ${archivo}, que no existe`);
     }
 
     const galeria = Array.isArray(p.imagenes) ? p.imagenes : [];
@@ -85,7 +113,7 @@ if (catalogo) {
     galeria.forEach((foto, i) => {
       const f = `${donde}, foto ${i + 1}`;
       fotos += 1;
-      if (!existsSync(foto.src ?? "")) fallo(`${f}: no existe el archivo ${foto.src}`);
+      if (!existsSync(enPublico(foto.src))) fallo(`${f}: no existe el archivo ${foto.src}`);
       if (srcs.has(foto.src)) fallo(`${f}: foto repetida ${foto.src}`);
       srcs.add(foto.src);
       if (!foto.alt?.trim()) fallo(`${f}: falta el texto alternativo (WCAG 1.1.1)`);
@@ -104,55 +132,63 @@ for (const pagina of PAGINAS) {
   const html = readFileSync(pagina, "utf8");
   for (const [, ruta] of html.matchAll(/(?:src|href)="([^"#?:]+)(?:[?#][^"]*)?"/g)) {
     enlaces += 1;
-    if (!existsSync(ruta)) fallo(`${pagina}: apunta a "${ruta}", que no existe`);
+    if (!existsSync(resolverRuta(ruta))) fallo(`${pagina}: apunta a "${ruta}", que no existe`);
   }
 }
 ok(`${enlaces} referencias revisadas en ${PAGINAS.length} páginas`);
 
 // ---------------------------------------------------------------- 4. Orden de scripts
-seccion("Orden de carga de scripts");
-const USAN_ALMACEN = ["encabezado.js", "catalogo.js", "producto.js", "carrito.js"];
+seccion("Carga de scripts por página");
+// Antes aquí se comprobaba que storage.js fuera antes que sus consumidores, y
+// que api.js fuera antes que los suyos. Eso dejó de poder romperse: ahora las
+// dependencias son imports y el empaquetador las ordena. Lo que SÍ puede
+// romperse es lo de abajo.
 for (const pagina of PAGINAS) {
-  const scripts = [...readFileSync(pagina, "utf8").matchAll(/<script src="js\/([^"]+)"/g)].map((m) => m[1]);
-  const posAlmacen = scripts.indexOf("storage.js");
-  for (const s of scripts.filter((s) => USAN_ALMACEN.includes(s))) {
-    if (posAlmacen === -1 || scripts.indexOf(s) < posAlmacen) fallo(`${pagina}: ${s} se carga antes que storage.js`);
+  const html = readFileSync(pagina, "utf8");
+  const entradas = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1]);
+  if (entradas.length !== 1) {
+    fallo(`${pagina}: tiene ${entradas.length} entradas de módulo y debe tener exactamente 1`);
+    continue;
+  }
+  if (!existsSync(entradas[0])) fallo(`${pagina}: su entrada "${entradas[0]}" no existe`);
+  // Los dos clásicos definen la paleta y la URL de la API, y los módulos se
+  // ejecutan después (son diferidos), pero el orden en el documento tiene que
+  // reflejarlo para quien lo lea.
+  const posEntrada = html.indexOf('<script type="module"');
+  for (const clasico of ["/js/tailwind-config.js", "/js/config.js"]) {
+    const pos = html.indexOf(`src="${clasico}"`);
+    if (pos === -1) fallo(`${pagina}: no carga ${clasico}`);
+    else if (pos > posEntrada) fallo(`${pagina}: ${clasico} va después de la entrada de módulo`);
+  }
+  // Ningún script clásico puede volver a cargar la capa de datos a mano.
+  for (const [, viejo] of html.matchAll(/<script src="js\/(storage|api|validacion)\.js"/g)) {
+    fallo(`${pagina}: todavía carga js/${viejo}.js como script clásico`);
   }
 }
-ok("storage.js se carga antes que sus consumidores en todas las páginas");
-
-// js/api.js define window.CatalogoCE y window.CarritoCE (y usa AlmacenCE): va después
-// de storage.js y antes de quienes lo usan.
-const USAN_CATALOGO = ["encabezado.js", "inicio.js", "catalogo.js", "producto.js", "carrito.js"];
-for (const pagina of PAGINAS) {
-  const scripts = [...readFileSync(pagina, "utf8").matchAll(/<script src="js\/([^"]+)"/g)].map((m) => m[1]);
-  const posApi = scripts.indexOf("api.js");
-  for (const s of scripts.filter((s) => USAN_CATALOGO.includes(s))) {
-    if (posApi === -1 || scripts.indexOf(s) < posApi) fallo(`${pagina}: ${s} se carga antes que api.js`);
-  }
-  if (posApi !== -1 && posApi < scripts.indexOf("storage.js")) fallo(`${pagina}: api.js se carga antes que storage.js`);
-}
-ok("api.js se carga antes que sus consumidores en todas las páginas");
+ok(`las ${PAGINAS.length} páginas cargan una entrada de módulo, con la paleta y la configuración antes`);
 
 // ---------------------------------------------------------------- 5. Tokens de diseño
 seccion("Tokens de diseño compartidos");
 for (const pagina of PAGINAS) {
   const html = readFileSync(pagina, "utf8");
-  if (/tailwind\.config\s*=/.test(html)) fallo(`${pagina}: declara su propia paleta inline; usa js/tailwind-config.js`);
+  if (/tailwind\.config\s*=/.test(html)) fallo(`${pagina}: declara su propia paleta inline; usa /js/tailwind-config.js`);
   const cdn = html.indexOf("cdn.tailwindcss.com");
-  const config = html.indexOf('src="js/tailwind-config.js"');
-  if (config === -1) fallo(`${pagina}: no carga js/tailwind-config.js`);
-  else if (cdn === -1 || config < cdn) fallo(`${pagina}: js/tailwind-config.js debe ir después del CDN de Tailwind`);
+  const config = html.indexOf('src="/js/tailwind-config.js"');
+  if (config === -1) fallo(`${pagina}: no carga /js/tailwind-config.js`);
+  else if (cdn === -1 || config < cdn) fallo(`${pagina}: /js/tailwind-config.js debe ir después del CDN de Tailwind`);
 }
-ok(`las ${PAGINAS.length} páginas usan la misma paleta (js/tailwind-config.js)`);
+ok(`las ${PAGINAS.length} páginas usan la misma paleta (public/js/tailwind-config.js)`);
 
 // ---------------------------------------------------------------- 6. Datos de contacto
-seccion("Datos de contacto: una sola fuente (empresa en data/catalogo.json)");
+seccion("Datos de contacto: una sola fuente (empresa en public/data/catalogo.json)");
 if (catalogo?.empresa) {
   const { telefono, correo, direccion, horario = [] } = catalogo.empresa;
   const digitos = telefono.replace(/\D/g, "");
   const calle = direccion.split(",")[0];
-  const fuentes = [...PAGINAS, ...archivosJS];
+  // Los .vue entran a la fuerza: el teléfono y el WhatsApp viven ahora en
+  // componentes (el encabezado, la ficha), así que si no se revisaran, un número
+  // cambiado en el catálogo y no en el componente pasaría sin que nada avisara.
+  const fuentes = [...PAGINAS, ...archivosJS, ...archivosVue];
   for (const archivo of fuentes) {
     const texto = readFileSync(archivo, "utf8");
     for (const [, numero] of texto.matchAll(/wa\.me\/(\d+)/g)) {
@@ -164,10 +200,15 @@ if (catalogo?.empresa) {
     for (const [, correoFijo] of texto.matchAll(/"([^"\s@:]+@[^"\s@]+\.[a-z]{2,})"/g)) {
       if (correoFijo !== correo) fallo(`${archivo}: correo fijo ${correoFijo}, pero empresa.correo es ${correo}`);
     }
+    // Cualquier "tel:" de cualquier fuente, no solo de las páginas: el
+    // teléfono del encabezado vive ahora en un componente .vue, y mientras esta
+    // comprobación miraba solo los .html, un número cambiado ahí pasaba sin que
+    // nada avisara.
+    for (const [, numero] of texto.matchAll(/tel:([^"'\s]+)/g)) {
+      if (numero !== telefono) fallo(`${archivo}: tel:${numero}, pero empresa.telefono es ${telefono}`);
+    }
+
     if (archivo.endsWith(".html")) {
-      for (const [, numero] of texto.matchAll(/href="tel:([^"]+)"/g)) {
-        if (numero !== telefono) fallo(`${archivo}: tel:${numero}, pero empresa.telefono es ${telefono}`);
-      }
       for (const [, numero] of texto.matchAll(/"telephone":\s*"([^"]+)"/g)) {
         if (numero !== telefono) fallo(`${archivo}: datos estructurados con teléfono ${numero}`);
       }
@@ -195,7 +236,7 @@ if (catalogo?.empresa) {
   }
   ok(`teléfono, WhatsApp, correo, dirección y horario coinciden en ${fuentes.length} archivos`);
 
-  const bytesPDF = statSync("assets/catalogo.pdf").size;
+  const bytesPDF = statSync(resolverRuta("/assets/catalogo.pdf")).size;
   const kbPDF = Math.max(1, Math.round(bytesPDF / 1024));
   for (const pagina of PAGINAS) {
     for (const [, kb] of readFileSync(pagina, "utf8").matchAll(/\(PDF, (\d+) KB\)/g)) {

@@ -6,26 +6,39 @@
 //   - Sin errores de JavaScript ni en consola.
 //   - Sin scroll horizontal (la página cabe en la pantalla).
 //   - Accesibilidad WCAG 2.2 AA con axe-core: 0 violaciones.
+//   - La auditoría ESTRUCTURAL de scripts/auditar-pantalla.mjs (13 puntos),
+//     la misma que corre el panel de administración: lo que axe no puede saber
+//     sin entender qué hace la página (que una tabla de datos necesita caption,
+//     que el nombre accesible de un botón tiene que incluir su texto visible...).
 // Y las funciones clave: filtros del catálogo (URL, texto, sessionStorage), ficha
 // de producto, carrito en localStorage, checkout (validación, nombres de empresa,
 // teléfonos con espacios o +593, confirmación antes de vaciar, historial en IndexedDB,
 // "Volver a pedir", cookie, datos guardados solo con permiso y "Olvidar mis datos").
 //
-// Los valores esperados se calculan desde data/catalogo.json (no están fijos en
+// Los valores esperados se calculan desde public/data/catalogo.json (no están fijos en
 // el código), así la prueba sigue sirviendo si se agregan productos.
 // Nota: Tailwind se carga desde su CDN, así que las pruebas necesitan internet.
 
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
+import { COMPROBACIONES, auditarPantalla } from "./auditar-pantalla.mjs";
 
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const CATALOGO = JSON.parse(readFileSync("data/catalogo.json", "utf8"));
-const RAIZ = process.cwd();
+const CATALOGO = JSON.parse(readFileSync("public/data/catalogo.json", "utf8"));
+// Se verifica dist/, que es LO QUE SE PUBLICA: el HTML con los módulos ya
+// empaquetados y public/ copiado tal cual. Verificar las fuentes probaría algo
+// que nadie llega a usar. Si no está construido se dice claro, en vez de fallar
+// con un 404 que no explica nada.
+const RAIZ = join(process.cwd(), "dist");
+if (!existsSync(join(RAIZ, "index.html"))) {
+  console.error("No hay dist/: corre primero npm run build");
+  process.exit(1);
+}
 
 // ------------------------------------------------------------ servidor estático
 const TIPOS = {
@@ -57,6 +70,10 @@ const BASE = `http://localhost:${servidor.address().port}/`;
 // ------------------------------------------------------------ mini framework
 const fallos = [];
 let pruebas = 0;
+// Cada comprobación estructural se cuenta aparte: son 13 por cada página
+// visitada, y el número da una idea de la cobertura real que una sola línea de
+// "20 páginas revisadas" esconde.
+let estructurales = 0;
 async function prueba(nombre, fn) {
   pruebas += 1;
   try {
@@ -94,6 +111,10 @@ async function revisarPagina(pagina, ruta, errores) {
   await pagina.goto(BASE + ruta);
   await pagina.waitForLoadState("networkidle");
   await pagina.waitForSelector(LISTA[ruta], { state: "attached" });
+  // El encabezado lo pinta Vue. Se exige explícitamente porque si no se montara,
+  // axe auditaría una barra vacía y daría 0 violaciones sin que nada avisara:
+  // el silencio se vería igual que el éxito.
+  await pagina.waitForSelector("#encabezado nav [href='catalogo.html']", { state: "attached" });
   await pagina.waitForTimeout(300); // Tailwind CDN genera estilos de lo recién pintado
   const { ancho, pantalla } = await pagina.evaluate(() => ({
     ancho: document.documentElement.scrollWidth,
@@ -110,6 +131,14 @@ async function revisarPagina(pagina, ruta, errores) {
         violations.map((v) => `${v.id} (${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")})`).join("; ")
     );
   }
+  // Auditoría estructural: se suma a axe, no lo reemplaza.
+  const hallado = await auditarPantalla(pagina);
+  for (const [clave, titulo] of COMPROBACIONES) {
+    estructurales += 1;
+    const fallos = hallado[clave] ?? [];
+    if (fallos.length > 0) problemas.push(`${titulo}: ${fallos.slice(0, 3).join("; ")}`);
+  }
+
   problemas.push(...errores);
   esperar(problemas.length === 0, problemas.join("\n      "));
 }
@@ -127,9 +156,9 @@ const DISPOSITIVOS = {
   "iPhone SE oscuro": { ...devices["iPhone SE"], colorScheme: "dark" },
 };
 
-// Estas pruebas verifican el sitio estático contra data/catalogo.json: se apaga la
-// API del servidor (js/api.js) para que el resultado no dependa de si hay un
-// backend corriendo en la máquina.
+// Estas pruebas verifican el sitio contra public/data/catalogo.json: se apaga la
+// API (window.CE_API_URL = "" antes de que corra cualquier script de la página)
+// para que el resultado no dependa de si hay un backend en la máquina.
 const sinApi = () => {
   window.CE_API_URL = "";
 };
@@ -163,6 +192,40 @@ try {
     };
   });
   const tarjetasVisibles = () => pagina.locator("#rejillaProductos > li:not([hidden])").count();
+
+  await prueba("Menú de celular: abre, cierra con Escape devolviendo el foco, y cierra al tocar fuera", async () => {
+    // Comportamiento del componente Encabezado. No estaba probado antes de la
+    // migración a Vue y es justo lo que se reescribió, así que ahora sí.
+    const contexto = await navegador.newContext(devices["iPhone SE"]);
+    await contexto.addInitScript(sinApi); // como el resto: sin API, para no depender del backend
+    const pagina = await contexto.newPage();
+    const errores = vigilar(pagina);
+    await pagina.goto(`${BASE}index.html`);
+    await pagina.waitForSelector("#botonMenu");
+
+    const visible = () => pagina.isVisible("#listaNav");
+    const expandido = () => pagina.getAttribute("#botonMenu", "aria-expanded");
+
+    esperar((await visible()) === false, "la lista del menú se ve antes de abrirla");
+    esperar((await expandido()) === "false", "aria-expanded no empieza en false");
+
+    await pagina.click("#botonMenu");
+    esperar(await visible(), "la lista no se ve después de abrir el menú");
+    esperar((await expandido()) === "true", "aria-expanded no pasó a true");
+
+    await pagina.keyboard.press("Escape");
+    esperar((await visible()) === false, "Escape no cerró el menú");
+    const enfocado = await pagina.evaluate(() => document.activeElement?.id);
+    esperar(enfocado === "botonMenu", `tras Escape el foco quedó en "${enfocado}" y no en el botón`);
+
+    await pagina.click("#botonMenu");
+    esperar(await visible(), "no volvió a abrir");
+    await pagina.click("h1");
+    esperar((await visible()) === false, "tocar fuera no cerró el menú");
+
+    esperar(errores.length === 0, errores.join("; "));
+    await contexto.close();
+  });
 
   await prueba("Header: acceso a la administración en todas las páginas (local -> :8090)", async () => {
     for (const ruta of Object.keys(LISTA)) {
@@ -342,6 +405,16 @@ try {
     esperar(!(await pagina.isChecked("#recordarDatosCheckout")), "la casilla sigue marcada");
   });
 
+  await prueba("Carrito CON líneas: accesibilidad y estructura (el stepper y el botón de borrar)", async () => {
+    // La auditoría de páginas corre con el carrito VACÍO, así que no llega a ver
+    // las líneas: ni el stepper −/+ de cada una, ni el botón de eliminar, ni los
+    // avisos de stock. Y es justo el estado que importa de esta página.
+    await pagina.goto(`${BASE}carrito.html`);
+    await pagina.waitForSelector("#listaCarrito li");
+    const errores = vigilar(pagina);
+    await revisarPagina(pagina, "carrito.html", errores);
+  });
+
   await prueba("Ficha inexistente muestra el error (sin inyectar el id como HTML)", async () => {
     await pagina.goto(BASE + "producto.html?id=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E");
     await pagina.waitForSelector("#errorProducto:not([hidden])");
@@ -363,4 +436,4 @@ if (fallos.length) {
   console.error(`✘ ${fallos.length} de ${pruebas} pruebas fallaron.`);
   process.exit(1);
 }
-console.log(`✔ ${pruebas} pruebas en navegador sin problemas.`);
+console.log(`✔ ${pruebas} pruebas en navegador sin problemas (incluidas ${estructurales} comprobaciones estructurales y axe en cada página).`);
