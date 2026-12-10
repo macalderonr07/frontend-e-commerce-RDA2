@@ -183,8 +183,14 @@ completos**; si algo falla, el sitio publicado queda como estaba:
 3. **Publicar en GitHub Pages**: `npm run build` arma `dist/` (las cinco páginas
    empaquetadas y `public/` copiado tal cual) y `npm run preparar-sitio` escribe
    la configuración del despliegue en `dist/js/config.js`. Se despliega con
-   `actions/deploy-pages`. También hay [`netlify.toml`](netlify.toml) con esos
-   dos mismos pasos, por si se quiere publicar ahí.
+   `actions/deploy-pages`.
+   - La tienda está publicada **también en Netlify**:
+     <https://comercial-elite-ce.netlify.app/>. Lo configura
+     [`netlify.toml`](netlify.toml), con esos dos mismos pasos: **una sola
+     receta para los dos despliegues**, para que no pueda pasar que uno publique
+     bien y el otro esté roto sin que nadie se entere.
+   - El dominio de Netlify también tiene que estar en `CLIENT_ORIGIN` de la API,
+     o el navegador bloquea las peticiones por CORS.
    - Si la variable del repositorio **`CE_API_URL`** existe (https; en *Settings
      › Secrets and variables › Actions › Variables*), la tienda publicada usa esa
      API, que está en el repositorio
