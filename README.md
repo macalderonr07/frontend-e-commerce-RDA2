@@ -18,40 +18,76 @@ comercial-elite/
 ├── carrito.html           # lista de cotización: CRUD, total, descuento por volumen, envío, historial
 ├── nosotros.html              # quiénes somos + "¿Prefieres comprar en persona?" (dirección, horario, mapa)
 ├── styles.css                  # paleta, foco visible, portada diagonal
-├── data/
-│   └── catalogo.json             # "backend" del sitio: productos, precios, categorías
+├── public/                        # se copia TAL CUAL al sitio publicado
+│   ├── data/catalogo.json          # catálogo de respaldo (si no hay API)
+│   ├── assets/img/                  # fotos de producto y logo (las referencia el JSON)
+│   ├── assets/catalogo.pdf           # catálogo descargable
+│   ├── js/config.js                   # URL de la API; la escribe el despliegue
+│   ├── js/tailwind-config.js           # paleta compartida por las 5 páginas
+│   └── robots.txt, sitemap.xml          # SEO básico
 ├── js/
-│   ├── storage.js                  # AlmacenCE: localStorage/sessionStorage/IndexedDB/cookies
-│   ├── validacion.js                # ValidacionCE: regex y feedback de formularios
-│   ├── encabezado.js                 # badge del carrito en el header (5 páginas)
-│   ├── menu.js                        # menú móvil accesible
-│   ├── inicio.js, catalogo.js,         # un script por página (mismo patrón IIFE)
-│   │   producto.js, carrito.js
-├── assets/
-│   ├── img/                               # fotos e ilustraciones de producto + logo
-│   └── catalogo.pdf                        # catálogo descargable
-├── robots.txt, sitemap.xml                  # SEO básico
-├── scripts/                                  # verificación y publicación (no se publican)
-│   ├── verificar-estatico.mjs                 # JS, catálogo, enlaces, orden de scripts
-│   ├── verificar-e2e.mjs                       # pruebas en Chromium (axe, celulares, carrito…)
-│   └── preparar-sitio.mjs                       # arma _site/ con solo lo publicable
-├── .github/workflows/verificar-y-publicar.yml    # CI: verifica y publica en GitHub Pages
-├── .htmlvalidate.mjs                              # reglas de html-validate
-└── package.json                                    # dependencias de desarrollo (solo para verificar)
+│   ├── entradas/                          # una entrada de Vite por página
+│   ├── core/
+│   │   ├── api.js                           # cliente HTTP (URL, tiempo límite, errores)
+│   │   ├── almacen.js                        # localStorage/sessionStorage/IndexedDB/cookies
+│   │   └── validacion.js                      # patrones y validación por valor
+│   ├── models/
+│   │   ├── catalogo.js                           # MODELO del catálogo
+│   │   └── carrito.js                             # MODELO del carrito (remoto o local)
+│   └── vue/
+│       ├── paginas/*.vue                             # VISTA: una por página
+│       ├── componentes/*.vue                          # VISTA: piezas reutilizables
+│       ├── *-acciones.js                               # CONTROLADOR (composables)
+│       ├── facetas.js                                   # DOMINIO: filtros del catálogo
+│       └── producto/{piezas,cortes}.js                   # DOMINIO: cuero y cortes
+├── pruebas/                                                 # pruebas unitarias (node:test)
+├── scripts/
+│   ├── verificar-estatico.mjs                                # JS, catálogo, enlaces, entradas
+│   ├── auditar-pantalla.mjs                                   # auditoría estructural (13 puntos)
+│   ├── verificar-e2e.mjs                                       # Chromium: axe, celulares, flujos
+│   └── preparar-sitio.mjs                                       # escribe la config en dist/
+├── vite.config.js                                                  # 5 entradas, base relativa
+├── eslint.config.js                                                 # análisis estático
+├── .github/workflows/verificar-y-publicar.yml                        # CI: verifica y publica
+├── .htmlvalidate.mjs                                                  # reglas de html-validate
+└── package.json
 ```
 
 ## Arquitectura técnica
 
-Sitio 100% estático, sin build ni framework: Tailwind se carga por CDN (Play CDN) y
-las 5 páginas comparten una sola paleta de tokens en `js/tailwind-config.js` (incluido
-el token semántico `accion` del botón principal). El
-JavaScript es un script por página, cada uno un IIFE `(() => { ... })()` con una guard
-clause al inicio (`if (!elemento) return;`) para que el mismo archivo pueda incluirse
-en páginas donde no aplica sin romper nada.
+**Vue 3** (componentes de un archivo `.vue` con `<script setup>`) compilado con
+**Vite**, y Tailwind por CDN con una sola paleta de tokens en
+`public/js/tailwind-config.js` (incluido el token semántico `accion` del botón
+principal).
 
-Dos módulos se comparten entre páginas:
+**Siguen siendo cinco páginas de verdad, no una SPA.** Es la decisión que
+explica el resto: el catálogo de una tienda tiene que ser indexable y cada
+producto tiene que poder compartirse por su URL, así que cada `.html` es una
+entrada de Vite y Vue se monta DENTRO de cada página, en la parte que es
+dinámica. El texto que importa para el buscador (títulos, descripciones, datos
+de contacto, JSON-LD) se queda en el HTML, y donde hay respaldo sin JavaScript
+—los últimos ingresos del inicio, las tarjetas de líneas— ese respaldo vive en
+el hueco de montaje: si el catálogo no carga, no se monta nada y queda a la
+vista.
 
-- **`js/storage.js`** expone `window.AlmacenCE`, la única capa que toca
+### El reparto MVC
+
+| Capa | Dónde | Qué hace |
+|---|---|---|
+| **Vista** | `js/vue/paginas/*.vue`, `js/vue/componentes/*.vue` | Pinta y recibe eventos. No sabe de HTTP. |
+| **Controlador** | `js/vue/*-acciones.js` | Composables que orquestan: pedir, validar, avisar, persistir. |
+| **Modelo** | `js/models/`, `js/core/api.js` | Lo único que habla con la API o con el catálogo de respaldo. |
+| **Dominio** | `js/vue/facetas.js`, `js/vue/producto/*.js` | Las reglas que no dependen de la pantalla. **Son las que tienen pruebas unitarias.** |
+
+Esa última fila es la que más importa: los filtros por facetas, el cuero por
+pieza y la combinación de cortes son cálculo puro, y están aparte justamente
+para poder probarlos sin navegador (55 pruebas en `pruebas/`). Lo que necesita
+foco, ARIA o repintado se prueba en Chromium de verdad, porque simular el DOM
+probaría el simulador.
+
+Dos módulos se comparten entre todas las páginas:
+
+- **`js/core/almacen.js`** es la única capa que toca
   localStorage/sessionStorage/IndexedDB/cookies. Toda su API devuelve **Promesas**
   (incluidas las operaciones síncronas de localStorage, envueltas para uniformidad) y
   las de IndexedDB están envueltas de verdad (la API nativa es por callbacks). Si el
@@ -59,10 +95,10 @@ Dos módulos se comparten entre páginas:
   mutación del carrito/registro deja una copia en memoria para que el sitio siga
   funcionando el resto de la sesión, y rechaza la Promesa con un error
   `{ codigo, mensaje }` en español listo para mostrarse en un `role="alert"`.
-- **`js/validacion.js`** expone `window.ValidacionCE` con los patrones regex
-  (nombre/correo/teléfono/mensaje) y el helper de validación visual que usan
-  el checkout de `carrito.js` (y los formularios que vengan), para no repetir las
-  expresiones regulares en cada formulario.
+- **`js/core/validacion.js`** tiene los patrones (nombre/apellidos/correo/
+  teléfono/mensaje) y `errorDe(campo, valor)`, que devuelve el mensaje de error o
+  `null`. No sabe que existe un DOM: la vista enlaza `aria-invalid` y el texto
+  del error, y la validación se puede probar sin navegador.
 
 El catálogo (`data/catalogo.json`) es la única fuente de verdad de nombre/precio de
 cada producto: el carrito solo guarda `id` + `cantidad` + timestamps, y siempre resuelve
@@ -99,18 +135,19 @@ vez de mostrar un dato guardado y caducado.
 
 ## Cómo ejecutar localmente
 
-El sitio no necesita **servidor dinámico** (no hay Node/PHP/backend alguno). Sin
-embargo, el catálogo se carga con `fetch("data/catalogo.json")`, y **Chrome bloquea
-`fetch()` contra `file://` por su política de CORS** cuando `index.html` se abre con
-doble clic (Firefox sí lo permite). Para desarrollar sin tropezar con esto:
+```bash
+npm ci
+npm run dev            # desarrollo con recarga (Vite)
+npm run lint           # análisis estático (ESLint + eslint-plugin-vue)
+npm test               # 55 pruebas unitarias, sin navegador ni API
+npm run build          # compila a dist/
+npm run serve          # sirve dist/ para verlo como se publica
+npm run verificar      # todo lo anterior + HTML + 49 pruebas en Chromium
+```
 
-- Abrir la carpeta con Firefox, **o**
-- Levantar un servidor estático simple (no dinámico) en la carpeta, por ejemplo:
-  ```
-  python3 -m http.server 8080
-  ```
-  y entrar a `http://localhost:8080/`, **o**
-  usar la extensión "Live Server" de VS Code.
+Sigue sin necesitar **servidor dinámico**: lo que sale de `npm run build` son
+cinco páginas estáticas. Y sigue funcionando sin API: el catálogo se lee de
+`data/catalogo.json` y el carrito vive en `localStorage`.
 
 ## Verificación y despliegue en GitHub Pages
 
@@ -119,24 +156,35 @@ en cada push a `main`. **Publicar solo corre si Verificar y Seguridad pasan
 completos**; si algo falla, el sitio publicado queda como estaba:
 
 1. **Verificar el sitio**
+   - `npm run lint` — ESLint con `eslint-plugin-vue`. La regla más útil es la de
+     las directivas: un `v-fi` en vez de `v-if` no rompe el build, se ignora en
+     silencio.
+   - `npm test` — 55 pruebas unitarias del dominio (filtros por facetas, cuero por
+     pieza, combinación de cortes, validación), sin navegador ni API.
    - `npm run verificar:estatico` — sintaxis de todo `js/`, estructura de
-     `data/catalogo.json` (ids únicos, categorías existentes, precios, ≥ 3 fotos por
-     producto con texto alternativo y archivo existente), que cada `src`/`href` local
-     de las 5 páginas exista, y que `storage.js` se cargue antes que sus consumidores.
-   - `npm run verificar:html` — `html-validate` (reglas recomendadas + WCAG) sobre
-     las 5 páginas.
+     `public/data/catalogo.json` (ids únicos, categorías existentes, precios, ≥ 3
+     fotos por producto con texto alternativo y archivo existente), que cada
+     `src`/`href` local exista, que cada página cargue UNA entrada de módulo, y que
+     los datos de contacto coincidan con el catálogo **también en los `.vue`**.
+   - `npm run build` + `npm run verificar:html` — `html-validate` (reglas
+     recomendadas + WCAG) sobre lo construido, que es lo que se publica.
    - `npm run verificar:e2e` — Chromium con Playwright en escritorio, iPhone SE,
-     Pixel 5 e iPad Mini: sin errores de JS, sin scroll horizontal, **0 violaciones
-     de axe-core (WCAG 2.2 AA)**, y las funciones clave: filtros por URL/texto y su
-     restauración desde `sessionStorage`, ficha y galería, carrito persistente en
-     `localStorage`, checkout (validación, envío con Enter, historial en IndexedDB,
-     cookie, "Olvidar mis datos").
+     Pixel 5 e iPad Mini, en claro y oscuro: sin errores de JS, sin scroll
+     horizontal, **0 violaciones de axe-core (WCAG 2.2 AA)**, **403 comprobaciones
+     estructurales** (un solo `h1`, jerarquía sin saltos, cada campo con etiqueta,
+     referencias ARIA que no apuntan al vacío, nombre accesible que incluye el texto
+     visible — WCAG 2.5.3 —, ids únicos) y las funciones clave: filtros por
+     URL/texto y su restauración desde `sessionStorage`, menú de celular con Escape,
+     carrusel, ficha y galería, carrito persistente, checkout (validación, envío con
+     Enter, historial en IndexedDB, cookie, "Olvidar mis datos").
 2. **Seguridad**: `npm audit` (severidad alta o más) y gitleaks sobre todo el
    historial. Aparte, `codeql.yml` hace el análisis estático del JavaScript y
    Dependabot propone actualizaciones cada semana.
-3. **Publicar en GitHub Pages**: `npm run preparar-sitio` arma `_site/` solo con
-   las páginas y sus recursos (sin `scripts/`, `node_modules` ni el README). Se
-   despliega con `actions/deploy-pages`.
+3. **Publicar en GitHub Pages**: `npm run build` arma `dist/` (las cinco páginas
+   empaquetadas y `public/` copiado tal cual) y `npm run preparar-sitio` escribe
+   la configuración del despliegue en `dist/js/config.js`. Se despliega con
+   `actions/deploy-pages`. También hay [`netlify.toml`](netlify.toml) con esos
+   dos mismos pasos, por si se quiere publicar ahí.
    - Si la variable del repositorio **`CE_API_URL`** existe (https; en *Settings
      › Secrets and variables › Actions › Variables*), la tienda publicada usa esa
      API, que está en el repositorio

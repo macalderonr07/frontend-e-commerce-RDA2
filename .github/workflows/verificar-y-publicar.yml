@@ -41,10 +41,19 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Verificación estática (JS, catálogo, enlaces, orden de scripts)
+      - name: Análisis estático (ESLint)
+        run: npm run lint
+
+      - name: Pruebas unitarias (node:test)
+        run: npm test
+
+      - name: Verificación estática (JS, catálogo, enlaces, entradas)
         run: npm run verificar:estatico
 
-      - name: Validación de HTML
+      - name: Construir el sitio (Vite)
+        run: npm run build
+
+      - name: Validación de HTML (sobre lo construido)
         run: npm run verificar:html
 
       - name: Instalar Chromium para las pruebas
@@ -53,19 +62,20 @@ jobs:
       - name: Pruebas en navegador (escritorio, celulares, accesibilidad, persistencia)
         run: npm run verificar:e2e
 
-      - name: Preparar la carpeta publicable
+      - name: Escribir la configuración del despliegue
         if: github.event_name != 'pull_request'
         env:
-          # Variable del repositorio (Settings > Secrets and variables > Actions > Variables).
-          # Vacía: la tienda usa data/catalogo.json.
+          # Variables del repositorio (Settings > Secrets and variables > Actions > Variables).
+          # Sin CE_API_URL la tienda publicada usa data/catalogo.json.
           CE_API_URL: ${{ vars.CE_API_URL }}
+          CE_ADMIN_URL: ${{ vars.CE_ADMIN_URL }}
         run: npm run preparar-sitio
 
       - name: Subir el sitio verificado
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
-          path: _site
+          path: dist
 
   seguridad:
     name: Seguridad

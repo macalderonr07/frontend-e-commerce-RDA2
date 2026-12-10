@@ -1,0 +1,26 @@
+# netlify.toml — publicar la tienda en Netlify
+#
+# El despliegue "de verdad" es GitHub Pages (.github/workflows/verificar-y-publicar.yml),
+# que ademas corre TODAS las verificaciones antes de publicar. Este archivo
+# existe porque el enunciado del RDA 3 nombra Render, Vercel y Netlify: con
+# esto, publicar aqui es conectar el repositorio y, si se quiere catalogo en
+# vivo, definir una variable.
+#
+# Pasos en Netlify: "Add new site" > "Import an existing project" > este
+# repositorio. Opcionalmente, en "Environment variables", agregar CE_API_URL con
+# la URL https de la API de la tienda (y CE_ADMIN_URL con la del panel). Sin
+# ellas el sitio funciona igual: muestra el catalogo de data/catalogo.json, que
+# es el respaldo.
+#
+# La tienda se construye con Vite (es Vue): el build arma dist/ con las cinco
+# paginas y public/ copiado tal cual, y preparar-sitio.mjs escribe despues la
+# URL de la API en dist/js/config.js. Son los dos mismos pasos que corre el
+# workflow de Pages, asi que los dos despliegues publican exactamente lo mismo.
+#
+# No hace falta regla de redireccion: siguen siendo cinco paginas de verdad
+# (index.html, catalogo.html, producto.html, carrito.html, nosotros.html), no
+# una SPA.
+
+[build]
+  command = "npm run build && npm run preparar-sitio"
+  publish = "dist"
